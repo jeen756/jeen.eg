@@ -1,0 +1,13 @@
+insert into product_variants(product_id,size,color,sku,stock)
+select p.id, 'L', c.color, upper(p.slug || '-L'), 0
+from products p
+join (values
+  ('hoodie-burgundy','Burgundy'),
+  ('hoodie-black','Black'),
+  ('hoodie-yellow','Yellow'),
+  ('crewneck-burgundy','Burgundy'),
+  ('crewneck-black','Black'),
+  ('crewneck-graphite','Graphite'),
+  ('crewneck-yellow','Yellow')
+) c(slug,color) on c.slug=p.slug
+on conflict (product_id,size,color) do nothing;
