@@ -34,7 +34,7 @@ export const archive: Piece[] = media.map((m) => ({
   category: m.slug.startsWith("hoodie") ? "Hoodies" : "Crewnecks",
   price: null,
   original: null,
-  variants: ["M", "XL", "XXL"].map((size) => ({
+  variants: ["M", "L", "XL", "XXL"].map((size) => ({
     id: m.slug + "-" + size,
     size,
     color: m.color,
