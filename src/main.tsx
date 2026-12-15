@@ -880,6 +880,8 @@ function Checkout() {
     [busy, working] = useState(false),
     nav = useNavigate();
   const items = bag.map((l) => ({ id: l.id, qty: l.qty }));
+  const subtotal = bag.reduce((sum, item) => sum + item.price * item.qty, 0);
+
   useEffect(() => {
     db?.from("shipping_zones")
       .select("*")
@@ -898,6 +900,7 @@ function Checkout() {
       active = false;
     };
   }, [zone, code, bag]);
+
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
@@ -937,6 +940,8 @@ function Checkout() {
       });
       sessionStorage.setItem("jeen.track." + r.id, token);
       sessionStorage.removeItem("jeen.request");
+      sessionStorage.removeItem("jeen.zone");
+      sessionStorage.removeItem("jeen.code");
       setBag([]);
       nav("/confirmation/" + r.id);
     } catch (e: any) {
@@ -945,100 +950,249 @@ function Checkout() {
       working(false);
     }
   }
+
   if (!bag.length) return <Bag />;
+
   return (
-    <main className="wrap short">
-      <h1>Checkout</h1>
-      <form onSubmit={submit}>
-        <div className="formGrid">
-          {Object.entries({
-            name: "Full name",
-            phone: "Egyptian mobile",
-            alternative: "Alternative phone",
-            email: "Email",
-            city: "City",
-            area: "Area",
-            street: "Street",
-            building: "Building",
-            apartment: "Apartment",
-            instructions: "Delivery instructions",
-          }).map(([k, v]) => (
-            <label key={k}>
-              {v}
-              <input
-                name={k}
-                type={k === "email" ? "email" : "text"}
-                required={[
-                  "name",
-                  "phone",
-                  "city",
-                  "area",
-                  "street",
-                  "building",
-                ].includes(k)}
-              />
-            </label>
-          ))}
-          <label>
-            Governorate
-            <select
-              required
-              value={zone}
-              onChange={(e) => setZone(e.target.value)}
-            >
-              <option value="">Choose governorate</option>
-              {zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name}
-                </option>
+    <main className="wrap checkoutPage">
+      <div className="checkoutIntro">
+        <p className="kicker">JEEN / CHECKOUT</p>
+        <h1>Complete your order</h1>
+        <p>Your details, delivery address and payment.</p>
+      </div>
+
+      <form id="jeen-checkout-form" onSubmit={submit}>
+        <div className="checkoutLayout">
+          <div className="checkoutSections">
+            <section className="checkoutCard">
+              <div className="checkoutSectionHead">
+                <span className="checkoutNumber">01</span>
+                <div>
+                  <h2>Contact details</h2>
+                  <p>How can we reach you?</p>
+                </div>
+              </div>
+              <div className="checkoutGrid">
+                <label>
+                  Full name
+                  <input
+                    name="name"
+                    autoComplete="name"
+                    maxLength={100}
+                    required
+                  />
+                </label>
+                <label>
+                  Mobile number
+                  <input
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="01XXXXXXXXX"
+                    required
+                  />
+                </label>
+              </div>
+              <details className="checkoutOptional">
+                <summary>Additional contact details (optional)</summary>
+                <div className="checkoutGrid">
+                  <label>
+                    Email address
+                    <input
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      maxLength={254}
+                    />
+                  </label>
+                  <label>
+                    Alternative phone
+                    <input
+                      name="alternative"
+                      type="tel"
+                      inputMode="tel"
+                    />
+                  </label>
+                </div>
+              </details>
+            </section>
+
+            <section className="checkoutCard">
+              <div className="checkoutSectionHead">
+                <span className="checkoutNumber">02</span>
+                <div>
+                  <h2>Delivery address</h2>
+                  <p>Where should we deliver your order?</p>
+                </div>
+              </div>
+              <div className="checkoutGrid">
+                <label>
+                  Governorate
+                  <select
+                    required
+                    value={zone}
+                    onChange={(e) => {
+                      setZone(e.target.value);
+                      sessionStorage.setItem("jeen.zone", e.target.value);
+                    }}
+                  >
+                    <option value="">Choose governorate</option>
+                    {zones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  City
+                  <input name="city" autoComplete="address-level2" required />
+                </label>
+                <label>
+                  Area
+                  <input name="area" required />
+                </label>
+                <label>
+                  Building
+                  <input name="building" required />
+                </label>
+                <label className="checkoutFull">
+                  Street
+                  <input name="street" autoComplete="street-address" required />
+                </label>
+              </div>
+              <details className="checkoutOptional">
+                <summary>Apartment and delivery instructions (optional)</summary>
+                <div className="checkoutGrid">
+                  <label>
+                    Apartment
+                    <input name="apartment" />
+                  </label>
+                  <label className="checkoutFull">
+                    Delivery instructions
+                    <textarea name="instructions" rows={2} />
+                  </label>
+                </div>
+              </details>
+            </section>
+
+            <section className="checkoutCard">
+              <div className="checkoutSectionHead">
+                <span className="checkoutNumber">03</span>
+                <div>
+                  <h2>Payment</h2>
+                  <p>Choose how you would like to pay.</p>
+                </div>
+              </div>
+              <label>
+                Payment method
+                <select value={method} onChange={(e) => pay(e.target.value)}>
+                  <option value="cod" disabled={!config.cod}>
+                    Cash on delivery
+                  </option>
+                  {["instapay", "vodafone"]
+                    .filter((k) => config[k])
+                    .map((k) => (
+                      <option value={k} key={k}>
+                        {k === "instapay" ? "InstaPay" : "Vodafone Cash"}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {method !== "cod" && (
+                <div className="checkoutTransfer">
+                  <p>
+                    Transfer to <strong>{config[method]}</strong>. Your payment
+                    will be reviewed after you submit the order.
+                  </p>
+                  <label>
+                    Transfer reference
+                    <input required name="reference" />
+                  </label>
+                  <label>
+                    Receipt (optional)
+                    <input
+                      name="proof"
+                      type="file"
+                      accept="image/png,image/jpeg"
+                    />
+                  </label>
+                </div>
+              )}
+              <details className="checkoutOptional">
+                <summary>
+                  {code ? "Discount code added" : "Have a discount code?"}
+                </summary>
+                <label>
+                  Discount code
+                  <input
+                    value={code}
+                    onChange={(e) => coupon(e.target.value)}
+                    autoComplete="off"
+                  />
+                </label>
+              </details>
+            </section>
+          </div>
+
+          <aside className="checkoutSummary">
+            <h2>Your order</h2>
+            <div className="checkoutItems">
+              {bag.map((item) => (
+                <div className="checkoutItem" key={item.id}>
+                  <img src={item.image} alt="" loading="lazy" />
+                  <div className="checkoutItemInfo">
+                    <strong>{item.name}</strong>
+                    <small>
+                      {item.size} / {item.color} · Qty {item.qty}
+                    </small>
+                    <b>{money(item.price * item.qty)}</b>
+                  </div>
+                </div>
               ))}
-            </select>
-          </label>
-          <label>
-            Discount code
-            <input value={code} onChange={(e) => coupon(e.target.value)} />
-          </label>
+            </div>
+            <div className="checkoutTotals">
+              <div>
+                <span>Subtotal</span>
+                <strong>{money(quote?.subtotal ?? subtotal)}</strong>
+              </div>
+              {quote ? (
+                <>
+                  <div>
+                    <span>Shipping</span>
+                    <strong>{money(quote.shipping)}</strong>
+                  </div>
+                  {quote.discount > 0 && (
+                    <div>
+                      <span>Discount</span>
+                      <strong>−{money(quote.discount)}</strong>
+                    </div>
+                  )}
+                  <div className="checkoutGrand">
+                    <span>Total</span>
+                    <strong>{money(quote.total)}</strong>
+                  </div>
+                </>
+              ) : (
+                <p className="checkoutHint">
+                  {zone
+                    ? "Calculating your delivery cost…"
+                    : "Choose your governorate to calculate delivery."}
+                </p>
+              )}
+            </div>
+            <button className="btn checkoutSubmit" disabled={busy || !quote}>
+              {busy ? "Submitting…" : "Place order"}
+            </button>
+            <p className="checkoutError" role="alert">
+              {err}
+            </p>
+            <small className="checkoutSecure">
+              Your order details are used only to process delivery and payment.
+            </small>
+          </aside>
         </div>
-        <label>
-          Payment method
-          <select value={method} onChange={(e) => pay(e.target.value)}>
-            <option value="cod" disabled={!config.cod}>
-              Cash on delivery
-            </option>
-            {["instapay", "vodafone"]
-              .filter((k) => config[k])
-              .map((k) => (
-                <option value={k} key={k}>
-                  {k === "instapay" ? "InstaPay" : "Vodafone Cash"}
-                </option>
-              ))}
-          </select>
-        </label>
-        {method !== "cod" && (
-          <>
-            <p>Transfer to {config[method]}. Your payment will be reviewed.</p>
-            <label>
-              Transfer reference
-              <input required name="reference" />
-            </label>
-            <label>
-              Optional receipt
-              <input name="proof" type="file" accept="image/png,image/jpeg" />
-            </label>
-          </>
-        )}
-        {quote && (
-          <p>
-            Subtotal {money(quote.subtotal)} · Shipping {money(quote.shipping)}{" "}
-            · Discount {money(quote.discount)}
-            <br />
-            <b>Total {money(quote.total)}</b>
-          </p>
-        )}
-        <button className="btn" disabled={busy || !quote}>
-          {busy ? "Submitting…" : "Place order"}
-        </button>
-        <p role="alert">{err}</p>
       </form>
     </main>
   );
