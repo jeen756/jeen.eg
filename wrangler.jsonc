@@ -3,6 +3,7 @@
   "name": "jeen-eg",
   "main": "./worker/index.mjs",
   "compatibility_date": "2026-12-16",
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
