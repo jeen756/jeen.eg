@@ -1,0 +1,91 @@
+.studio .catalog-editor fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.studio .catalog-editor .formGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.studio .catalog-editor .editor-wide {
+  grid-column: 1 / -1;
+}
+
+.studio .catalog-editor .editor-actions,
+.studio .catalog-editor .editor-options,
+.studio .catalog-editor .editor-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.studio .catalog-editor .editor-links {
+  margin-bottom: 18px;
+}
+
+.studio .catalog-editor .editor-actions {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.studio .catalog-editor .editor-actions .plain {
+  margin-inline-start: auto;
+}
+
+.studio .catalog-editor .editor-options {
+  margin-top: 16px;
+  gap: 10px 22px;
+}
+
+.studio .catalog-editor .editor-options label {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio .catalog-editor .editor-upload {
+  margin-top: 14px;
+  display: grid;
+  padding: 16px;
+  background-color: var(--sand);
+  border-radius: 10px;
+  gap: 6px;
+}
+
+.studio .catalog-editor .editor-upload input {
+  margin: 0;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.studio .catalog-editor input::file-selector-button {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  margin-inline-end: 10px;
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .studio .catalog-editor .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio .catalog-editor .editor-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .studio .catalog-editor .editor-actions .plain {
+    margin-inline-start: 0;
+  }
+}
