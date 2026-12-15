@@ -1093,7 +1093,7 @@ function Checkout() {
               </div>
             </details>
 
-            <details className="checkoutOptional">
+            <details className="checkoutOptional" open={!!code}>
               <summary>Have a discount code?</summary>
               <label>
                 Discount code
