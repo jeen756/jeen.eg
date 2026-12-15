@@ -1,0 +1,308 @@
+.studio .op-filters .search-field {
+  flex: 1 1 180px;
+}
+.studio .op-filters select {
+  width: auto;
+}
+.studio .op-filters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.studio .op-filters input[type="date"] {
+  width: 144px;
+  min-width: 0;
+}
+.studio .op-table tbody tr {
+  position: relative;
+}
+.studio .op-table .op-open {
+  display: inline-flex;
+  gap: 12px;
+  padding: 0;
+  align-items: center;
+  justify-content: start;
+  text-align: start;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  border: 0;
+  background: none;
+  overflow-wrap: anywhere;
+}
+.studio .op-table a.op-open {
+  display: block;
+  min-width: 87px;
+}
+.studio .op-table .op-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.studio .op-table .op-open:hover,
+.studio .op-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.studio .op-table small,
+.studio .op-history small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.studio .op-table .op-small {
+  display: none;
+}
+.studio .op-table .op-amount {
+  text-align: end;
+  white-space: nowrap;
+}
+.studio .op-avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sand);
+  font-size: 12px;
+  flex: none;
+}
+.studio .op-table tr:nth-child(3n + 2) .op-avatar {
+  background: #ece6de;
+}
+.studio .op-table tr:nth-child(3n + 3) .op-avatar {
+  background: #e5e7e0;
+}
+.studio .op-truncate {
+  display: block;
+  max-width: min(36vw, 420px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.studio .op-address {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+}
+.studio .op-address > div {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 10px;
+}
+.studio .op-address dt {
+  text-transform: capitalize;
+  color: var(--muted);
+}
+.studio .op-address dd {
+  overflow-wrap: anywhere;
+}
+.studio .op-history {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr auto auto 16px;
+  padding: 15px 0;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.studio .op-history:hover {
+  background: var(--sand);
+}
+.studio .op-message {
+  overflow-wrap: anywhere;
+}
+.studio .op-message p {
+  margin-block: 20px;
+  white-space: pre-wrap;
+}
+.studio .op-message dl {
+  margin-top: 20px;
+}
+.studio .op-back {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted);
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.studio .op-order-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+.studio .op-order-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 20px;
+}
+.studio .op-order-layout > div {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.studio .op-order-layout .panel-head {
+  border-bottom: 1px solid var(--line);
+}
+.studio .op-pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.studio .op-line {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.studio .op-line .muted {
+  margin-top: 5px;
+  font-size: 13px;
+}
+.studio .op-line > strong {
+  white-space: nowrap;
+}
+.studio .op-body {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  font-size: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio .op-body time {
+  font-size: 12px;
+}
+.studio .op-body label.op-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studio .op-total {
+  font-weight: 600;
+  font-size: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+  margin-top: 4px;
+}
+.studio-dialog .op-total {
+  margin-top: 24px;
+}
+.studio .op-print {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .studio .op-filters .search-field {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 780px) {
+  .studio .op-order-layout {
+    grid-template-columns: 1fr;
+  }
+  .studio .op-table .op-wide {
+    display: none;
+  }
+  .studio .op-table .op-small {
+    display: block;
+  }
+}
+@media (max-width: 630px) {
+  .studio .op-filters.toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .studio .op-filters .search-field,
+  .studio .op-filters select {
+    grid-column: 1/-1;
+  }
+  .studio .op-filters label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .studio .op-filters input[type="date"] {
+    width: 100%;
+    padding-inline: 6px;
+  }
+  .studio table.op-table,
+  .studio .op-table tbody {
+    display: block;
+    min-width: 0;
+  }
+  .studio .op-table thead {
+    display: none;
+  }
+  .studio .op-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 15px;
+    align-items: center;
+    border-top: 1px solid var(--line);
+  }
+  .studio .op-table tbody tr td {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .studio .op-table tbody tr td:nth-last-child(2) {
+    text-align: end;
+  }
+  .studio .op-orders tbody tr td:nth-child(5) {
+    grid-area: 1/2;
+  }
+  .studio .op-orders tbody tr td:nth-child(3) {
+    grid-area: 2/1;
+    text-align: start;
+  }
+  .studio .op-orders tbody tr td:nth-child(6) {
+    grid-area: 2/2;
+  }
+  .studio .op-customers tbody tr td:first-child {
+    grid-column: 1/-1;
+  }
+  .studio .op-customers tbody tr td:nth-child(4) small {
+    display: inline;
+    margin-inline-start: 4px;
+  }
+  .studio .op-history {
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+  }
+  .studio .op-history svg {
+    display: none;
+  }
+  .studio .op-order-meta {
+    font-size: 12px;
+  }
+}
+@media print {
+  .studio .op-back,
+  .studio .op-detail form,
+  .studio .op-detail button,
+  .studio .op-detail [role="status"] {
+    display: none !important;
+  }
+  .studio .op-order-layout,
+  .studio .op-print {
+    display: block;
+  }
+  .studio .op-order-layout .panel {
+    break-inside: avoid;
+  }
+  .studio .op-print {
+    white-space: pre-wrap;
+  }
+}

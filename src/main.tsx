@@ -175,7 +175,7 @@ function App() {
               Store data could not load. {err}
             </p>
           )}
-          {data.config.maintenance && !loc.pathname.startsWith("/admin") ? (
+          {data.config.maintenance ? (
             <main className="wrap">
               <h1>Back soon</h1>
             </main>
@@ -208,10 +208,6 @@ function App() {
                     element={<Contact config={data.config} />}
                   />
                   <Route path="/pages/:slug" element={<Page />} />
-                  <Route
-                    path="/admin/*"
-                    element={<Admin refresh={refresh} />}
-                  />
                   <Route
                     path="*"
                     element={
@@ -1120,6 +1116,16 @@ function Page() {
 }
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
-    <App />
+    <Routes>
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense fallback={<main className="wrap">Loading…</main>}>
+            <Admin />
+          </Suspense>
+        }
+      />
+      <Route path="*" element={<App />} />
+    </Routes>
   </BrowserRouter>,
 );
