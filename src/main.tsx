@@ -143,7 +143,7 @@ function App() {
           {data.config.announcement && (
             <aside className="announce">{data.config.announcement}</aside>
           )}
-          <header>
+          <header className={loc.pathname === "/checkout" ? "checkoutHeader" : undefined}>
             <Link className="logo" to="/">
               {data.config.logo ? (
                 <img src={data.config.logo} alt={data.config.brand} />
@@ -151,25 +151,31 @@ function App() {
                 data.config.brand
               )}
             </Link>
-            <nav>{links}</nav>
-            <div className="tools">
-              <Link aria-label="Search collection" to="/shop?search=1">
-                <Search size={19} />
-              </Link>
-              <Link to="/bag" aria-label="Shopping bag">
-                <ShoppingBag size={19} />
-                <small>{bag.reduce((a, l) => a + l.qty, 0)}</small>
-              </Link>
-              <IconButton
-                className="menu"
-                label="Toggle navigation"
-                onClick={() => showMenu(!menu)}
-              >
-                {menu ? <X /> : <Menu />}
-              </IconButton>
-            </div>
+            {loc.pathname === "/checkout" ? (
+              <Link className="checkoutBack" to="/bag">Back to bag</Link>
+            ) : (
+              <>
+                <nav>{links}</nav>
+                <div className="tools">
+                  <Link aria-label="Search collection" to="/shop?search=1">
+                    <Search size={19} />
+                  </Link>
+                  <Link to="/bag" aria-label="Shopping bag">
+                    <ShoppingBag size={19} />
+                    <small>{bag.reduce((a, l) => a + l.qty, 0)}</small>
+                  </Link>
+                  <IconButton
+                    className="menu"
+                    label="Toggle navigation"
+                    onClick={() => showMenu(!menu)}
+                  >
+                    {menu ? <X /> : <Menu />}
+                  </IconButton>
+                </div>
+              </>
+            )}
           </header>
-          {menu && <nav className="drawer">{links}</nav>}
+          {menu && loc.pathname !== "/checkout" && <nav className="drawer">{links}</nav>}
           {err && (
             <p role="alert" className="wrap">
               Store data could not load. {err}
@@ -221,12 +227,19 @@ function App() {
               </div>
             </Suspense>
           )}
-          <Footer
-            config={data.config}
-            links={data.links}
-            pages={data.pages}
-            sections={data.sections}
-          />
+          {loc.pathname === "/checkout" ? (
+            <footer className="checkoutFooter">
+              <small>© {new Date().getFullYear()} {data.config.brand}</small>
+              <small>Egypt · EGP · Secure checkout</small>
+            </footer>
+          ) : (
+            <Footer
+              config={data.config}
+              links={data.links}
+              pages={data.pages}
+              sections={data.sections}
+            />
+          )}
         </div>
       </ShopContext.Provider>
     </MotionConfig>
@@ -880,24 +893,57 @@ function Checkout() {
     [busy, working] = useState(false),
     nav = useNavigate();
   const items = bag.map((l) => ({ id: l.id, qty: l.qty }));
+  const paymentMethods = [
+    {
+      value: "cod",
+      title: "Cash on delivery",
+      description: "Pay when your order arrives",
+      enabled: !!config.cod,
+    },
+    {
+      value: "instapay",
+      title: "InstaPay",
+      description: "Transfer securely using InstaPay",
+      enabled: !!config.instapay,
+    },
+    {
+      value: "vodafone",
+      title: "Vodafone Cash",
+      description: "Transfer using Vodafone Cash",
+      enabled: !!config.vodafone,
+    },
+  ].filter((option) => option.enabled);
+
   useEffect(() => {
     db?.from("shipping_zones")
       .select("*")
       .order("name")
       .then((r) => z(r.data || []));
   }, []);
+
+  useEffect(() => {
+    if (
+      paymentMethods.length &&
+      !paymentMethods.some((option) => option.value === method)
+    ) {
+      pay(paymentMethods[0].value);
+    }
+  }, [config.cod, config.instapay, config.vodafone, method]);
+
   useEffect(() => {
     let active = true;
     setQuote(null);
     error("");
-    if (zone && bag.length)
+    if (zone && bag.length) {
       api("quote", { zone, code, items })
         .then((x) => active && setQuote(x))
         .catch((e) => active && error(e.message));
+    }
     return () => {
       active = false;
     };
   }, [zone, code, bag]);
+
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
@@ -922,7 +968,9 @@ function Checkout() {
         sessionStorage.setItem("jeen.request", token);
       }
       const delivery = Object.fromEntries(
-        [...f].filter(([k]) => !["reference", "proof"].includes(k)),
+        [...f].filter(
+          ([k]) => !["reference", "proof", "paymentChoice"].includes(k),
+        ),
       );
       const r = await api("checkout", {
         zone,
@@ -937,6 +985,8 @@ function Checkout() {
       });
       sessionStorage.setItem("jeen.track." + r.id, token);
       sessionStorage.removeItem("jeen.request");
+      sessionStorage.removeItem("jeen.zone");
+      sessionStorage.removeItem("jeen.code");
       setBag([]);
       nav("/confirmation/" + r.id);
     } catch (e: any) {
@@ -945,101 +995,226 @@ function Checkout() {
       working(false);
     }
   }
+
   if (!bag.length) return <Bag />;
+
   return (
-    <main className="wrap short">
-      <h1>Checkout</h1>
-      <form onSubmit={submit}>
-        <div className="formGrid">
-          {Object.entries({
-            name: "Full name",
-            phone: "Egyptian mobile",
-            alternative: "Alternative phone",
-            email: "Email",
-            city: "City",
-            area: "Area",
-            street: "Street",
-            building: "Building",
-            apartment: "Apartment",
-            instructions: "Delivery instructions",
-          }).map(([k, v]) => (
-            <label key={k}>
-              {v}
-              <input
-                name={k}
-                type={k === "email" ? "email" : "text"}
-                required={[
-                  "name",
-                  "phone",
-                  "city",
-                  "area",
-                  "street",
-                  "building",
-                ].includes(k)}
-              />
-            </label>
-          ))}
-          <label>
-            Governorate
-            <select
-              required
-              value={zone}
-              onChange={(e) => setZone(e.target.value)}
-            >
-              <option value="">Choose governorate</option>
-              {zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Discount code
-            <input value={code} onChange={(e) => coupon(e.target.value)} />
-          </label>
-        </div>
-        <label>
-          Payment method
-          <select value={method} onChange={(e) => pay(e.target.value)}>
-            <option value="cod" disabled={!config.cod}>
-              Cash on delivery
-            </option>
-            {["instapay", "vodafone"]
-              .filter((k) => config[k])
-              .map((k) => (
-                <option value={k} key={k}>
-                  {k === "instapay" ? "InstaPay" : "Vodafone Cash"}
-                </option>
-              ))}
-          </select>
-        </label>
-        {method !== "cod" && (
-          <>
-            <p>Transfer to {config[method]}. Your payment will be reviewed.</p>
-            <label>
-              Transfer reference
-              <input required name="reference" />
-            </label>
-            <label>
-              Optional receipt
-              <input name="proof" type="file" accept="image/png,image/jpeg" />
-            </label>
-          </>
-        )}
-        {quote && (
-          <p>
-            Subtotal {money(quote.subtotal)} · Shipping {money(quote.shipping)}{" "}
-            · Discount {money(quote.discount)}
-            <br />
-            <b>Total {money(quote.total)}</b>
+    <main className="checkoutPage">
+      <div className="checkoutIntro">
+        <p className="kicker">JEEN / CHECKOUT</p>
+        <h1>Complete your order</h1>
+        <p>Enter your delivery details and choose how you would like to pay.</p>
+      </div>
+
+      <div className="checkoutLayout">
+        <form className="checkoutForm" onSubmit={submit}>
+          <section className="checkoutSection">
+            <div className="checkoutSectionHead">
+              <span className="checkoutStep">01</span>
+              <div>
+                <h2>Delivery details</h2>
+                <p>Where should we deliver your order?</p>
+              </div>
+            </div>
+
+            <div className="checkoutFields">
+              <label className="full">
+                Full name *
+                <input
+                  name="name"
+                  required
+                  autoComplete="name"
+                  placeholder="Your full name"
+                />
+              </label>
+              <label>
+                Egyptian mobile *
+                <input
+                  name="phone"
+                  type="tel"
+                  required
+                  autoComplete="tel"
+                  inputMode="tel"
+                  placeholder="01xxxxxxxxx"
+                />
+              </label>
+              <label>
+                Governorate *
+                <select
+                  required
+                  value={zone}
+                  onChange={(e) => setZone(e.target.value)}
+                >
+                  <option value="">Choose governorate</option>
+                  {zones.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                City *
+                <input name="city" required autoComplete="address-level2" />
+              </label>
+              <label>
+                Area *
+                <input name="area" required />
+              </label>
+              <label className="full">
+                Street *
+                <input name="street" required autoComplete="street-address" />
+              </label>
+              <label>
+                Building *
+                <input name="building" required />
+              </label>
+            </div>
+
+            <details className="checkoutOptional">
+              <summary>Additional details (optional)</summary>
+              <div className="checkoutFields">
+                <label>
+                  Apartment
+                  <input name="apartment" />
+                </label>
+                <label>
+                  Alternative phone
+                  <input name="alternative" type="tel" inputMode="tel" />
+                </label>
+                <label className="full">
+                  Email
+                  <input name="email" type="email" autoComplete="email" />
+                </label>
+                <label className="full">
+                  Delivery instructions
+                  <textarea name="instructions" rows={3} />
+                </label>
+              </div>
+            </details>
+
+            <details className="checkoutOptional">
+              <summary>Have a discount code?</summary>
+              <label>
+                Discount code
+                <input
+                  value={code}
+                  onChange={(e) => coupon(e.target.value)}
+                  placeholder="Enter code"
+                  autoComplete="off"
+                />
+              </label>
+            </details>
+          </section>
+
+          <section className="checkoutSection">
+            <div className="checkoutSectionHead">
+              <span className="checkoutStep">02</span>
+              <div>
+                <h2>Payment method</h2>
+                <p>Choose the payment option that suits you.</p>
+              </div>
+            </div>
+
+            {paymentMethods.length ? (
+              <div className="checkoutPaymentOptions">
+                {paymentMethods.map((option) => (
+                  <label
+                    className={
+                      "checkoutPaymentOption" +
+                      (method === option.value ? " selected" : "")
+                    }
+                    key={option.value}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentChoice"
+                      value={option.value}
+                      checked={method === option.value}
+                      onChange={() => pay(option.value)}
+                    />
+                    <span>
+                      <strong>{option.title}</strong>
+                      <small>{option.description}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p role="alert">No payment methods are currently available.</p>
+            )}
+
+            {method !== "cod" && paymentMethods.length > 0 && (
+              <div className="checkoutTransfer">
+                <p>
+                  Transfer to <strong>{config[method]}</strong>. Your payment
+                  will be reviewed before the order is confirmed.
+                </p>
+                <label>
+                  Transfer reference *
+                  <input name="reference" required />
+                </label>
+                <label>
+                  Receipt image (optional)
+                  <input
+                    name="proof"
+                    type="file"
+                    accept="image/png,image/jpeg"
+                  />
+                  <small>PNG or JPEG, maximum 1.5 MB.</small>
+                </label>
+              </div>
+            )}
+          </section>
+
+          <button
+            className="btn checkoutPlaceOrder"
+            disabled={busy || !quote || !paymentMethods.length}
+          >
+            {busy ? "Placing order…" : "Place order"}
+          </button>
+          <p className="checkoutError" role="alert">{err}</p>
+        </form>
+
+        <aside className="checkoutSummary">
+          <h2>Order summary</h2>
+          <p className="checkoutSummaryCount">
+            {bag.reduce((total, item) => total + item.qty, 0)} items
           </p>
-        )}
-        <button className="btn" disabled={busy || !quote}>
-          {busy ? "Submitting…" : "Place order"}
-        </button>
-        <p role="alert">{err}</p>
-      </form>
+          <div className="checkoutItems">
+            {bag.map((item) => (
+              <div className="checkoutItem" key={item.id}>
+                <img src={item.image} alt="" />
+                <div>
+                  <strong>{item.name}</strong>
+                  <small>{item.size} / {item.color}</small>
+                  <small>Qty: {item.qty}</small>
+                </div>
+                <span>{money(item.price * item.qty)}</span>
+              </div>
+            ))}
+          </div>
+          {quote ? (
+            <div className="checkoutTotals">
+              <div><span>Subtotal</span><span>{money(quote.subtotal)}</span></div>
+              <div><span>Shipping</span><span>{money(quote.shipping)}</span></div>
+              {quote.discount > 0 && (
+                <div><span>Discount</span><span>-{money(quote.discount)}</span></div>
+              )}
+              <div className="checkoutTotal">
+                <span>Total</span><span>{money(quote.total)}</span>
+              </div>
+            </div>
+          ) : (
+            <p className="checkoutHint">
+              Choose your governorate to calculate shipping and your final total.
+            </p>
+          )}
+          <p className="checkoutSummaryNote">
+            Your order is only submitted when you press “Place order”.
+          </p>
+        </aside>
+      </div>
     </main>
   );
 }
