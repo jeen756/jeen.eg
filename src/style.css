@@ -995,6 +995,9 @@ dialog::backdrop {
   height: 17px;
   min-height: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   accent-color: #282320;
 }
 .checkoutPaymentOption span {
