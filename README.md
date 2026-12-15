@@ -18,7 +18,7 @@ insert into public.user_roles(id,role) values ('YOUR-AUTH-USER-UUID','owner');
 ```
 4. Set the authentication Site URL and allow the exact HTTPS /admin recovery URL. Use a verified SMTP provider for production password recovery. Sign in at /admin. The database checks the role for every protected operation.
 5. Copy .env.example to .env.local. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (VITE_SUPABASE_ANON_KEY also works). Set VITE_SITE_URL to the canonical origin. Configure SUPABASE_SERVICE_ROLE_KEY only on the server. Never prefix that secret with VITE or commit it.
-6. For local checkout and tracking, run Netlify Dev with the Netlify CLI and server environment configured. Plain Vite serves the frontend. /api/store runs as a Netlify Function and calls Supabase; no Express process is required.
+6. The checkout API is implemented once in server/store.mjs and is shared by the Cloudflare Worker and the optional Netlify adapter. On Cloudflare, worker/index.mjs handles /api/store and serves the Vite dist/ assets through the ASSETS binding.
 
 ## First sale
 - In /admin choose products, open an imported draft and enter a positive price. Add a sale price, fit, care and fabric information if applicable.
@@ -29,15 +29,19 @@ insert into public.user_roles(id,role) values ('YOUR-AUTH-USER-UUID','owner');
 - Orders show transfer references, private receipts, delivery details and status history. Only verify payments after reconciling the transfer. Cancellation and return restore inventory once. Tracking needs both the order number and the private token shown on confirmation.
 - Product deletion is constrained by the order item's variant foreign key. Unpublish a historical product to archive it.
 
-## GitHub → Netlify
-1. Upload the contents of this folder to your repository root on main. Keep .env files local. GitHub Actions runs lint, type checks, tests and the build. The lockfile is included.
-2. Import the repository into Netlify, select main, build with npm run build and publish dist. The provided netlify.toml configures SPA refreshes. Netlify automatically discovers netlify/functions/store.mjs. Deploy the project from source so the backend function is bundled.
-3. Add the three public variables for builds; also expose VITE_SUPABASE_URL to Functions. Make SUPABASE_SERVICE_ROLE_KEY available to Functions only. A change to a frontend variable requires a rebuild. Configure pull-request deploy previews with a separate staging Supabase project and secrets.
-4. Check the home, product, /admin and /track routes by direct navigation. Run one full staging sale using your real configuration, review the transfer evidence, change status and check stock restoration. Keep a separate staging project for test orders.
-5. The build writes product-specific social metadata, structured data, canonicals and a sitemap when VITE_SITE_URL is set, reading published products at build time. Rebuild after publishing catalog changes to update social previews. The storefront itself reads live catalog data.
+## GitHub → Cloudflare Workers
+1. Connect the repository to the existing `jeen-eg` Worker. Keep the production branch as `main`.
+2. In Workers Builds, set Build command to `npm run build` and Deploy command to `npx wrangler deploy`. Keep the repository root as the root directory. The root `wrangler.jsonc` deploys the Vite `dist/` assets and routes `/api/*` through `worker/index.mjs`.
+3. In the Worker runtime settings (Settings → Variables and Secrets), add `SUPABASE_URL` as a plain variable and `SUPABASE_SERVICE_ROLE_KEY` as a Secret. The Vite build also needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as build variables in Workers Builds. Build-time variables are not automatically available to the running Worker.
+4. Do not put the service-role key in `wrangler.jsonc`, a `VITE_` variable, or Git. The shared API handler reads the runtime secret only on the server.
+5. After deployment, check the home, product, `/admin`, `/checkout` and `/track` routes by direct navigation. Run one full staging sale using a separate staging Supabase project, review transfer evidence, change order status and check stock restoration.
+6. The build writes product-specific social metadata, structured data, canonicals and a sitemap when `VITE_SITE_URL` is set, reading published products at build time. Rebuild after publishing catalog changes to update social previews. The storefront itself reads live catalog data.
+
+## Optional Netlify adapter
+The `netlify.toml` and `netlify/functions/store.mjs` files remain as an optional adapter for a separate Netlify deployment. They are not used by the Cloudflare Worker.
 
 ## Cloudflare domain
-First test the Netlify subdomain. Add your purchased root and www domains in Netlify Domain Management and select one primary domain. Add the zone in Cloudflare, verify imported records (especially email), then set the registrar nameservers to the pair assigned by Cloudflare. Use the exact apex target and www CNAME shown by Netlify for this site. Leave both records DNS-only while Netlify verifies DNS and provisions HTTPS. Test both hosts, the canonical redirect, TLS, and a direct product URL. Keep redirects under one provider. If enabling a compatible Cloudflare proxy later, verify origin TLS first, select Full (strict), and bypass caching for /api/*, /admin*, /bag, /checkout, /confirmation/* and /track. Avoid Flexible SSL. No Cloudflare configuration is required on the Netlify subdomain.
+The Worker currently uses its `workers.dev` hostname. To attach a custom domain later, open the Worker → Settings → Domains & Routes and add the domain there. Keep the current `workers.dev` address active until the custom domain is verified and HTTPS is ready.
 
 ## Operations and costs
 Original WebP photos ship with static assets; new uploads use Supabase Storage. Monitor Netlify deploy, traffic and function usage, plus database size, storage and cached/uncached egress in Supabase. Free projects may pause after inactivity. Schedule offsite database exports and independent object backups, and rehearse a restore. Choose a paid tier before storage, traffic, functions or availability requirements exceed the selected plan. Custom domains are separate. Current provider references:
